@@ -14,7 +14,7 @@ struct NotchGeometry: Equatable {
     ///
     /// Kept deliberately compact: the island should feel like the notch growing a little,
     /// not a dialog landing on top of the screen.
-    static let expandedSize = CGSize(width: 500, height: 258)
+    static let expandedSize = CGSize(width: 500, height: 266)
 
     /// Inset of the drawn island inside the panel, leaving room for the shadow and the
     /// concave shoulders.

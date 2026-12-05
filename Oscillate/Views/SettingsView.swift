@@ -3,6 +3,7 @@ import SwiftUI
 struct SettingsView: View {
     @ObservedObject private var dictation = DictationEngine.shared
     @ObservedObject private var notifications = NotificationFeed.shared
+    @ObservedObject private var calendar = CalendarFeed.shared
     @State private var dictationEnabled = DictationEngine.shared.isEnabled
     @State private var notificationsEnabled = NotificationFeed.shared.isEnabled
     @State private var folderWatching = Watchers.isEnabled
@@ -20,6 +21,31 @@ struct SettingsView: View {
                         bullet("Clipboard history, held in memory only")
                         bullet("Battery and focus timer")
                         bullet("External display brightness, where the monitor allows it")
+                    }
+
+                    section("Calendar",
+                            detail: "Shows your next few events in the island's Calendar pane. "
+                                  + "Granting it here is more reliable than from the island "
+                                  + "itself, because this window can bring the app to the front.") {
+                        switch calendar.access {
+                        case .granted:
+                            Label("Access granted", systemImage: "checkmark.circle.fill")
+                                .font(.system(size: 11))
+                                .foregroundStyle(.green)
+                        case .denied:
+                            HStack(spacing: 8) {
+                                warning("Access was declined.")
+                                Button("Open Settings") {
+                                    if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars") {
+                                        NSWorkspace.shared.open(url)
+                                    }
+                                }
+                                .controlSize(.small)
+                            }
+                        case .notRequested:
+                            Button("Allow Calendar Access") { calendar.requestAccess() }
+                                .controlSize(.small)
+                        }
                     }
 
                     section("Opening the island",
@@ -97,7 +123,8 @@ struct SettingsView: View {
                 .padding(20)
             }
         }
-        .frame(width: 480, height: 520)
+        .frame(width: 480, height: 600)
+        .onAppear { calendar.refreshAccess() }
     }
 
     private var header: some View {

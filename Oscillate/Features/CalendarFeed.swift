@@ -1,3 +1,4 @@
+import AppKit
 import Combine
 import EventKit
 import Foundation
@@ -67,11 +68,26 @@ final class CalendarFeed: ObservableObject {
         NotificationCenter.default.removeObserver(self)
     }
 
+    /// Re-reads the system's answer. Needed because the user can grant or revoke access in
+    /// System Settings while the app is running, and EventKit does not tell us.
+    func refreshAccess() {
+        let previous = access
+        refreshAccessState()
+        if access == .granted, previous != .granted { start() }
+    }
+
     func requestAccess() {
+        // The island is a non-activating panel, so the app is not frontmost when a button
+        // in it is clicked. Without activating first, the system's consent dialog can end
+        // up behind other windows or never surface at all.
+        NSApp.activate(ignoringOtherApps: true)
         store.requestFullAccessToEvents { [weak self] granted, _ in
             Task { @MainActor in
-                self?.access = granted ? .granted : .denied
-                if granted { self?.start() }
+                guard let self else { return }
+                // Trust the system's recorded answer over the callback flag, which is
+                // false for both "declined" and "dismissed".
+                self.refreshAccessState()
+                if granted || self.access == .granted { self.start() }
             }
         }
     }

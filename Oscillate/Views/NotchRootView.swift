@@ -52,8 +52,11 @@ struct NotchRootView: View {
             .frame(width: size.width, height: size.height)
             .overlay(alignment: .top) {
                 IslandContentView()
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 11)
+                    // Bottom inset clears the 20pt corner radius: content laid out flush to
+                    // the frame would be clipped by the rounded corners of the shape.
+                    .padding(.horizontal, 16)
+                    .padding(.top, 10)
+                    .padding(.bottom, 18)
                     .frame(width: expanded.width, height: expanded.height, alignment: .top)
                     .opacity(state.isExpanded ? 1 : 0)
                     .allowsHitTesting(state.isExpanded)

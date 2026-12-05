@@ -5,10 +5,17 @@ struct CalendarPane: View {
     @ObservedObject var feed = CalendarFeed.shared
 
     var body: some View {
+        content
+            // The user may have granted access in System Settings since we last looked.
+            .onAppear { feed.refreshAccess() }
+    }
+
+    @ViewBuilder
+    private var content: some View {
         switch feed.access {
         case .notRequested:
             prompt(
-                message: "Show your next few events in the island.",
+                message: "Show your next few events here",
                 detail: "Your calendar is read on this Mac and never leaves it.",
                 action: "Allow Calendar Access"
             ) { feed.requestAccess() }

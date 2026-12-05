@@ -18,23 +18,23 @@ struct NowPlayingView: View {
     private var idle: some View {
         HStack(spacing: 10) {
             Image(systemName: "music.note")
-                .font(.system(size: 15))
+                .font(.system(size: 13))
                 .foregroundStyle(.white.opacity(0.35))
             Text("Nothing playing")
                 .font(.system(size: 12))
                 .foregroundStyle(.white.opacity(0.45))
             Spacer()
         }
-        .frame(height: 56)
+        .frame(height: 36)
     }
 
     private func content(_ playing: NowPlaying) -> some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 9) {
             artwork(playing)
 
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 1) {
                 Text(playing.displayTitle)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(.white)
                     .lineLimit(1)
 
@@ -49,13 +49,8 @@ struct NowPlayingView: View {
                     ProgressView(value: progress)
                         .progressViewStyle(.linear)
                         .tint(.white.opacity(0.8))
-                        .frame(height: 3)
-                        .padding(.top, 3)
-                } else if playing.isMetadataless {
-                    Text("Track details aren't available from this app")
-                        .font(.system(size: 10))
-                        .foregroundStyle(.white.opacity(0.35))
-                        .lineLimit(1)
+                        .frame(height: 2)
+                        .padding(.top, 2)
                 }
             }
 
@@ -65,7 +60,7 @@ struct NowPlayingView: View {
                 transport(playing)
             }
         }
-        .frame(height: 56)
+        .frame(height: 36)
     }
 
     private func artwork(_ playing: NowPlaying) -> some View {
@@ -83,16 +78,16 @@ struct NowPlayingView: View {
                 }
             }
         }
-        .frame(width: 48, height: 48)
-        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .frame(width: 32, height: 32)
+        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
     }
 
     private func transport(_ playing: NowPlaying) -> some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 10) {
             button("backward.fill", label: "Previous track") { center.previousTrack() }
             button(playing.isPlaying ? "pause.fill" : "play.fill",
                    label: playing.isPlaying ? "Pause" : "Play",
-                   size: 16) { center.togglePlayPause() }
+                   size: 14) { center.togglePlayPause() }
             button("forward.fill", label: "Next track") { center.nextTrack() }
         }
         .padding(.trailing, 2)
@@ -104,7 +99,7 @@ struct NowPlayingView: View {
             Image(systemName: symbol)
                 .font(.system(size: size, weight: .medium))
                 .foregroundStyle(.white.opacity(0.85))
-                .frame(width: 24, height: 24)
+                .frame(width: 20, height: 20)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

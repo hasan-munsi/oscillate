@@ -45,14 +45,12 @@ final class NotchController {
     var activeScreenRect: CGRect {
         let geometry = state.geometry
         if state.isExpanded {
-            let size = NotchGeometry.expandedSize
-            let width = size.width - 40
-            let height = size.height - 40
+            let size = NotchGeometry.expandedIslandSize
             return CGRect(
-                x: geometry.panelRect.midX - width / 2,
-                y: geometry.panelRect.maxY - height,
-                width: width,
-                height: height
+                x: geometry.panelRect.midX - size.width / 2,
+                y: geometry.panelRect.maxY - size.height,
+                width: size.width,
+                height: size.height
             )
         }
         return geometry.collapsedRect

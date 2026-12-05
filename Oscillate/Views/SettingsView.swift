@@ -6,6 +6,7 @@ struct SettingsView: View {
     @State private var dictationEnabled = DictationEngine.shared.isEnabled
     @State private var notificationsEnabled = NotificationFeed.shared.isEnabled
     @State private var folderWatching = Watchers.isEnabled
+    @State private var openDelay = NotchManager.openDelay
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -19,6 +20,23 @@ struct SettingsView: View {
                         bullet("Clipboard history, held in memory only")
                         bullet("Battery and focus timer")
                         bullet("External display brightness, where the monitor allows it")
+                    }
+
+                    section("Opening the island",
+                            detail: "How long the pointer must rest on the notch before the "
+                                  + "island opens. Opening on contact makes it fire while you "
+                                  + "reach for the menu bar.") {
+                        HStack(spacing: 10) {
+                            Slider(value: $openDelay, in: 0.2...1.5, step: 0.1)
+                                .controlSize(.small)
+                                .onChange(of: openDelay) { _, value in
+                                    UserDefaults.standard.set(value, forKey: "islandOpenDelay")
+                                }
+                            Text(String(format: "%.1fs", openDelay))
+                                .font(.system(size: 11).monospacedDigit())
+                                .foregroundStyle(.secondary)
+                                .frame(width: 34, alignment: .trailing)
+                        }
                     }
 
                     section("Downloads and screenshots",

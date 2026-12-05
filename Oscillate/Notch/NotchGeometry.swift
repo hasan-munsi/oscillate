@@ -11,7 +11,19 @@ struct NotchGeometry: Equatable {
     static let syntheticSize = CGSize(width: 190, height: 32)
     /// How much room the expanded panel needs. The window is always this big; the visible
     /// island is drawn inside it, which keeps hit-testing and animation simple.
-    static let expandedSize = CGSize(width: 760, height: 360)
+    ///
+    /// Kept deliberately compact: the island should feel like the notch growing a little,
+    /// not a dialog landing on top of the screen.
+    static let expandedSize = CGSize(width: 500, height: 258)
+
+    /// Inset of the drawn island inside the panel, leaving room for the shadow and the
+    /// concave shoulders.
+    static let islandInset: CGFloat = 24
+
+    static var expandedIslandSize: CGSize {
+        CGSize(width: expandedSize.width - islandInset * 2,
+               height: expandedSize.height - islandInset * 2)
+    }
 
     let screenID: CGDirectDisplayID
     let hasPhysicalNotch: Bool

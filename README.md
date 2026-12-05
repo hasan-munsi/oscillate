@@ -37,6 +37,17 @@ you switching a pane on, never by starting the app.
 
 ## Design decisions
 
+**The island opens on a dwell, not on contact.** Opening the moment the pointer touched the
+notch meant it fired constantly while reaching for the menu bar or the traffic lights. The
+pointer now has to rest there for ~0.9s (adjustable in Settings, 0.2–1.5s). Leaving closes it
+after a 0.25s grace, enough to survive a wobble at the boundary without feeling sticky.
+
+**The expansion is a reveal, not a resize.** The content is laid out once at full size and
+then clipped by the island shape, so growing the shape uncovers content that is already in
+place instead of re-laying-out a view tree mid-animation. One spring drives size and corner
+radii together; the content fades in 80ms behind the shape so text never spills out of an
+island still too small to hold it.
+
 **Hover is sampled, not monitored.** The obvious approaches — SwiftUI `onHover`, an
 `NSTrackingArea`, or `NSEvent` global monitors — are each unreliable or permission-sensitive
 here. The panel is mostly transparent and passes clicks through, which breaks view-level
@@ -127,7 +138,8 @@ Checked on a MacBook Pro (M4, macOS 26.3.1) with an external display attached:
 - Notch geometry read from the hardware: `185×32pt at x=663`
 - Hit-test math passes 11 boundary cases, including holding hover while the pointer moves
   down out of the notch
-- Idle cost: ~0.1% CPU, 79MB
+- Idle cost: ~0.2% CPU, 88MB
+- Expanded island is 452×210pt — roughly half the area of the first attempt
 - `scripts/verify-offline.sh` passes
 
 Not yet exercised, because each needs a human or a permission grant: the hover gesture

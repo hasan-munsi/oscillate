@@ -20,13 +20,32 @@ final class NotchManager {
     private static let idleInterval: TimeInterval = 0.20
     private static let activeInterval: TimeInterval = 0.04
 
+    /// How long the pointer must rest on the island before it opens.
+    ///
+    /// Opening on contact made the island fire constantly while reaching for the menu bar
+    /// or the traffic lights. Requiring a deliberate pause means it only appears when asked
+    /// for. Adjustable in Settings; this is the default.
+    static let defaultOpenDelay: TimeInterval = 0.9
+    /// Leaving is forgiving but quick: enough to survive a wobble at the edge, not enough
+    /// to feel sticky.
+    private static let closeDelay: TimeInterval = 0.25
+
+    static var openDelay: TimeInterval {
+        let stored = UserDefaults.standard.double(forKey: "islandOpenDelay")
+        return stored > 0 ? stored : defaultOpenDelay
+    }
+
     private var controllers: [CGDirectDisplayID: NotchController] = [:]
     private var timer: DispatchSourceTimer?
     private var isSamplingFast = false
     private let queue = DispatchQueue(label: "com.hasanmunsi.oscillate.hover", qos: .userInteractive)
-    /// Pointer must stay outside for this many consecutive samples before collapsing, so a
-    /// fast graze along the edge does not make the island flicker.
-    private var outsideSamples = 0
+
+    /// Which island the pointer is resting on, and since when. Cleared the moment it moves
+    /// away, so the dwell has to be continuous rather than cumulative.
+    private var dwellTarget: CGDirectDisplayID?
+    private var dwellStarted: Date?
+    /// When the pointer left an open island; used to delay the close slightly.
+    private var leftAt: Date?
 
     private init() {}
 
@@ -100,31 +119,56 @@ final class NotchManager {
     private func sample(mouse: CGPoint) {
         // Speed sampling up only when the pointer is plausibly heading for an island.
         let nearTop = controllers.values.contains { controller in
-            let panel = controller.state.geometry.panelRect
-            return mouse.y > panel.maxY - Self.attentionBand
+            mouse.y > controller.state.geometry.panelRect.maxY - Self.attentionBand
         }
         if nearTop != isSamplingFast {
             startHoverTracking(fast: nearTop)
         }
 
         let hovered = controllers.first { $0.value.activeScreenRect.contains(mouse) }?.key
+        let anyExpanded = controllers.values.contains { $0.state.isExpanded }
 
-        if let hovered {
-            outsideSamples = 0
-            for (id, controller) in controllers {
-                controller.setExpanded(id == hovered)
+        guard let hovered else {
+            dwellTarget = nil
+            dwellStarted = nil
+            guard anyExpanded else {
+                // Nothing open, so there is no pending close. Clearing this matters: a
+                // stale timestamp would make the *next* close fire instantly.
+                leftAt = nil
+                return
+            }
+            // Grace period so a wobble at the boundary does not snap it shut.
+            let leftAt = leftAt ?? Date()
+            self.leftAt = leftAt
+            if Date().timeIntervalSince(leftAt) >= Self.closeDelay {
+                self.leftAt = nil
+                controllers.values.forEach { $0.setExpanded(false) }
             }
             return
         }
 
-        guard controllers.values.contains(where: { $0.state.isExpanded }) else {
-            outsideSamples = 0
+        leftAt = nil
+
+        // Already open on this screen: nothing to decide.
+        if controllers[hovered]?.state.isExpanded == true {
+            dwellTarget = nil
+            dwellStarted = nil
             return
         }
-        outsideSamples += 1
-        // Roughly 120ms of continuous absence at the fast rate.
-        guard outsideSamples >= 3 else { return }
-        outsideSamples = 0
-        controllers.values.forEach { $0.setExpanded(false) }
+
+        // Start, or continue, the dwell. Moving to a different island restarts it.
+        if dwellTarget != hovered {
+            dwellTarget = hovered
+            dwellStarted = Date()
+            return
+        }
+        guard let started = dwellStarted,
+              Date().timeIntervalSince(started) >= Self.openDelay else { return }
+
+        dwellTarget = nil
+        dwellStarted = nil
+        for (id, controller) in controllers {
+            controller.setExpanded(id == hovered)
+        }
     }
 }

@@ -1,17 +1,41 @@
 import SwiftUI
 
-/// Everything drawn inside the panel. Top-aligned so the island grows downward from the
-/// screen edge, the way the hardware notch does.
+/// Everything drawn inside the panel, top-aligned so the island grows downward from the
+/// screen edge the way the hardware notch does.
+///
+/// The content is laid out once at its full expanded size and then *clipped by the island
+/// shape*. Growing the shape therefore unveils content that is already in place, rather
+/// than resizing and re-laying-out a view tree mid-animation. That is what makes the
+/// transition read as one continuous movement instead of a pop.
 struct NotchRootView: View {
     @ObservedObject var state: NotchState
 
     private var collapsed: CGRect { state.geometry.collapsedRectInPanel }
+    private var expanded: CGSize { NotchGeometry.expandedIslandSize }
 
-    private var islandSize: CGSize {
+    private var size: CGSize {
+        state.isExpanded ? expanded : CGSize(width: collapsed.width, height: collapsed.height)
+    }
+
+    private var shape: NotchShape {
+        NotchShape(
+            bottomRadius: state.isExpanded ? 20 : 10,
+            shoulderRadius: state.isExpanded ? 11 : 7
+        )
+    }
+
+    /// One spring drives size and corner radii together. Slightly over-damped so it settles
+    /// without a visible wobble.
+    private var geometryAnimation: Animation {
+        .spring(response: 0.36, dampingFraction: 0.86)
+    }
+
+    /// Content fades a touch after the shape starts opening and leaves immediately on close,
+    /// so text never appears to spill out of an island that is still too small for it.
+    private var contentAnimation: Animation {
         state.isExpanded
-            ? CGSize(width: NotchGeometry.expandedSize.width - 40,
-                     height: NotchGeometry.expandedSize.height - 40)
-            : CGSize(width: collapsed.width, height: collapsed.height)
+            ? .easeOut(duration: 0.20).delay(0.08)
+            : .easeIn(duration: 0.10)
     }
 
     var body: some View {
@@ -23,24 +47,19 @@ struct NotchRootView: View {
     }
 
     private var island: some View {
-        ZStack {
-            NotchShape(
-                bottomRadius: state.isExpanded ? 22 : 10,
-                shoulderRadius: state.isExpanded ? 12 : 7
-            )
+        shape
             .fill(.black)
-
-            if state.isExpanded {
+            .frame(width: size.width, height: size.height)
+            .overlay(alignment: .top) {
                 IslandContentView()
-                    .padding(.horizontal, 18)
-                    .padding(.vertical, 14)
-                    .transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .top)))
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 11)
+                    .frame(width: expanded.width, height: expanded.height, alignment: .top)
+                    .opacity(state.isExpanded ? 1 : 0)
+                    .allowsHitTesting(state.isExpanded)
+                    .animation(contentAnimation, value: state.mode)
             }
-        }
-        .frame(width: islandSize.width, height: islandSize.height)
-        // Only the island itself is clickable; the rest of the panel is see-through.
-        .animation(.spring(response: 0.32, dampingFraction: 0.78), value: state.mode)
+            .clipShape(shape)
+            .animation(geometryAnimation, value: state.mode)
     }
 }
-
-/// The expanded island's contents live in `IslandContentView`.

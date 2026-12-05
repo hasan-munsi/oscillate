@@ -1,6 +1,10 @@
 import SwiftUI
 
-/// The expanded island: now playing on top, a row of panes below, status along the bottom.
+/// The expanded island. Laid out as a compact header, a row of icon tabs, and the pane.
+///
+/// Sizing is deliberately tight. An island that fills a third of the screen stops feeling
+/// like part of the hardware, so the header folds status (battery, timer, dictation) into
+/// its trailing edge rather than taking a row of its own.
 struct IslandContentView: View {
     @State private var tab: IslandTab = .shelf
     @ObservedObject private var battery = BatteryMonitor.shared
@@ -8,40 +12,77 @@ struct IslandContentView: View {
     @ObservedObject private var dictation = DictationEngine.shared
 
     var body: some View {
-        VStack(spacing: 8) {
-            NowPlayingView()
+        VStack(spacing: 6) {
+            header
             tabBar
             pane
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            statusStrip
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                // Crossfade rather than snap, so switching panes reads as one surface
+                // changing contents instead of two views swapping places.
+                .id(tab)
+                .transition(.opacity)
+                .animation(.easeInOut(duration: 0.14), value: tab)
         }
         .foregroundStyle(.white)
     }
 
+    private var header: some View {
+        HStack(spacing: 8) {
+            NowPlayingView()
+            status
+        }
+        .frame(height: 36)
+    }
+
+    @ViewBuilder
+    private var status: some View {
+        HStack(spacing: 7) {
+            if case .listening = dictation.state {
+                Image(systemName: "mic.fill")
+                    .font(.system(size: 10))
+                    .foregroundStyle(.red.opacity(0.9))
+            }
+            if timer.isRunning {
+                Text(timer.formattedRemaining)
+                    .font(.system(size: 10).monospacedDigit())
+                    .foregroundStyle(.white.opacity(0.55))
+            }
+            if let state = battery.state {
+                HStack(spacing: 3) {
+                    Image(systemName: state.symbolName).font(.system(size: 10))
+                    Text("\(state.percentage)").font(.system(size: 10))
+                }
+                .foregroundStyle(.white.opacity(0.55))
+            }
+        }
+        .fixedSize()
+    }
+
     private var tabBar: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 2) {
             ForEach(IslandTab.allCases) { item in
                 Button { tab = item } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: item.symbolName).font(.system(size: 10))
-                        if tab == item {
-                            Text(item.title).font(.system(size: 10, weight: .medium))
-                        }
-                    }
-                    .foregroundStyle(.white.opacity(tab == item ? 0.95 : 0.5))
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(
-                        Capsule().fill(.white.opacity(tab == item ? 0.16 : 0.0))
-                    )
-                    .contentShape(Capsule())
+                    Image(systemName: item.symbolName)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.white.opacity(tab == item ? 0.95 : 0.4))
+                        .frame(width: 26, height: 20)
+                        .background(
+                            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                .fill(.white.opacity(tab == item ? 0.15 : 0))
+                        )
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .help(item.title)
                 .accessibilityLabel(Text(item.title))
             }
-            Spacer()
+            Spacer(minLength: 0)
+            Text(tab.title)
+                .font(.system(size: 9, weight: .medium))
+                .foregroundStyle(.white.opacity(0.35))
         }
-        .animation(.easeOut(duration: 0.15), value: tab)
+        .frame(height: 20)
+        .animation(.easeOut(duration: 0.12), value: tab)
     }
 
     @ViewBuilder
@@ -53,44 +94,6 @@ struct IslandContentView: View {
         case .timer: TimerPane()
         case .notifications: NotificationsPane()
         case .display: DisplayPane()
-        }
-    }
-
-    private var statusStrip: some View {
-        HStack(spacing: 12) {
-            if let state = battery.state {
-                HStack(spacing: 4) {
-                    Image(systemName: state.symbolName).font(.system(size: 10))
-                    Text("\(state.percentage)%").font(.system(size: 10))
-                    if let time = state.timeDescription {
-                        Text("· \(time)")
-                            .font(.system(size: 9))
-                            .foregroundStyle(.white.opacity(0.4))
-                    }
-                }
-                .foregroundStyle(.white.opacity(0.6))
-            }
-
-            if timer.isRunning {
-                HStack(spacing: 4) {
-                    Image(systemName: timer.phase.symbolName).font(.system(size: 10))
-                    Text(timer.formattedRemaining)
-                        .font(.system(size: 10).monospacedDigit())
-                }
-                .foregroundStyle(.white.opacity(0.6))
-            }
-
-            Spacer()
-
-            if case .listening = dictation.state {
-                HStack(spacing: 4) {
-                    Image(systemName: "mic.fill").font(.system(size: 10))
-                    Text(dictation.partialText.isEmpty ? "Listening…" : dictation.partialText)
-                        .font(.system(size: 10))
-                        .lineLimit(1)
-                }
-                .foregroundStyle(.red.opacity(0.9))
-            }
         }
     }
 }

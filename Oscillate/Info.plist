@@ -2,9 +2,17 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- Everything else is generated from build settings (GENERATE_INFOPLIST_FILE = YES).
-	     Deliberately no updater keys: Oscillate makes no network requests. -->
 	<key>LSMinimumSystemVersion</key>
 	<string>14.0</string>
+
+	<!-- Each prompt is triggered only when the matching pane is switched on,
+	     never at launch. Deliberately no updater keys: Oscillate makes no
+	     network requests. -->
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Oscillate shows your next few events in the island. Your calendar is read on this Mac and never leaves it.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Oscillate listens only while you hold the dictation key, so your speech can be turned into text.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Oscillate transcribes your dictation using Apple's on-device speech recognition. Audio stays on this Mac.</string>
 </dict>
 </plist>

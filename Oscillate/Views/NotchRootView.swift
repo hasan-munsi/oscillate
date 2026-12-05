@@ -31,7 +31,7 @@ struct NotchRootView: View {
             .fill(.black)
 
             if state.isExpanded {
-                NotchContentView()
+                IslandContentView()
                     .padding(.horizontal, 18)
                     .padding(.vertical, 14)
                     .transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .top)))
@@ -43,27 +43,4 @@ struct NotchRootView: View {
     }
 }
 
-/// Placeholder for the feature panes. Each one lands here in a later phase.
-struct NotchContentView: View {
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                Image(systemName: "waveform")
-                    .font(.system(size: 13, weight: .medium))
-                Text("Oscillate")
-                    .font(.system(size: 13, weight: .semibold))
-                Spacer()
-                Text("v\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?")")
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-            }
-            Divider().opacity(0.25)
-            Text("Shelf, now playing, clipboard and the rest arrive here.")
-                .font(.system(size: 12))
-                .foregroundStyle(.secondary)
-            Spacer(minLength: 0)
-        }
-        .foregroundStyle(.white)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    }
-}
+/// The expanded island's contents live in `IslandContentView`.

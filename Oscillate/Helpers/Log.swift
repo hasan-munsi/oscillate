@@ -7,4 +7,8 @@ extension Logger {
     static let notch = Logger(subsystem: subsystem, category: "notch")
     /// Expand and collapse transitions.
     static let hover = Logger(subsystem: subsystem, category: "hover")
+    /// Now playing: which source is in use, and why.
+    static let media = Logger(subsystem: subsystem, category: "media")
+    /// Shelf, clipboard and the other panes.
+    static let features = Logger(subsystem: subsystem, category: "features")
 }

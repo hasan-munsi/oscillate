@@ -3,8 +3,7 @@
 A Dynamic Island for the Mac. Lives in the notch, or draws its own island on displays that
 don't have one.
 
-**Status: phase 1.** The island exists, positions itself correctly on every display, and
-expands on hover. The features go in next.
+All panes are built. See *Verified* below for what has actually been exercised.
 
 ## Why
 
@@ -15,17 +14,26 @@ the permissions are accounted for. Deliberately **not** copying three of Halo's 
 - **Per-app volume** — possible via Core Audio process taps, but it's a project in itself
 - **AI agent approvals** — too bespoke and too brittle to maintain
 
-## Planned
+## Features
 
-| Phase | Feature | State |
+| Pane | What it does | Permission |
 |---|---|---|
-| 1 | Island shell, multi-display, hover expand | **done** |
-| 2 | Now playing + media controls | next |
-| 3 | File shelf with AirDrop, clipboard history | |
-| 4 | Battery, calendar, timers, downloads, screenshots | |
-| 5 | Dictation (hold a key, speak, text appears) | |
-| 6 | Notifications in the island | |
-| 7 | External monitor brightness (DDC/CI) | deferred |
+| **Now playing** | Title, artist, artwork, scrubber, transport | none |
+| **Shelf** | Drop files to park them, drag out again, AirDrop the lot | none |
+| **Clipboard** | Recent copies, click to re-copy. Memory only | none |
+| **Timer** | Focus/break timer on a wall-clock deadline | none |
+| **Battery** | Charge, charging state, time remaining | none |
+| **Calendar** | Next few events | Calendar, on request |
+| **Downloads / screenshots** | What just landed | Folder access, on request |
+| **Dictation** | Hold F5, speak, text is typed at the cursor | Mic + Speech + Accessibility |
+| **Notifications** | Recent notifications in the island | Full Disk Access |
+| **Display brightness** | External monitors over DDC/CI | none |
+
+Not built, deliberately: **lyrics** (needs a network service), **per-app volume** (a project in
+itself), **AI agent approvals** (too bespoke to keep working).
+
+Nothing is on at first launch except the permission-free panes. Every prompt is triggered by
+you switching a pane on, never by starting the app.
 
 ## Design decisions
 
@@ -50,9 +58,21 @@ whatever is underneath.
 machine that resolves to 185×32pt at x=663. Screens with no notch get a 190×32pt island drawn
 at top centre.
 
-**No network code.** Nothing in the app opens a socket, and phase 2 will keep it that way:
-now-playing will come from MediaRemote rather than a web service, with a silent fallback if
-Apple closes that door. No AppleScript either, so no per-app Automation prompts.
+**No network code.** Nothing opens a socket. Now-playing comes from MediaRemote, not a web
+service. Dictation is pinned to `requiresOnDeviceRecognition = true`, so audio never reaches
+Apple's servers — if the on-device model is missing, dictation refuses rather than silently
+falling back to the cloud. No AppleScript either, so no per-app Automation prompts.
+`scripts/verify-offline.sh` enforces all of this.
+
+**Now playing degrades instead of breaking.** Apple has been restricting MediaRemote, and an
+unentitled app can get an empty dictionary rather than an error. `NowPlayingCenter` notices
+that — empty metadata while CoreAudio reports audio actually flowing — and falls back to
+naming the app that is playing, which needs no permission at all.
+
+**Nothing touches a protected folder on the main thread.** `~/Downloads` and `~/Desktop` are
+TCC-protected: the first access blocks until the user answers a prompt. Doing that during
+launch deadlocked the app before it finished starting, so `FolderWatcher` does every
+filesystem call on a background queue, and folder watching is off until asked for.
 
 ## Permissions
 
@@ -86,3 +106,29 @@ scripts/build.sh
 ## License
 
 MIT.
+
+## Verified
+
+Checked on a MacBook Pro (M4, macOS 26.3.1) with an external display attached:
+
+- Launch completes cleanly; islands composite on **both** displays at the right coordinates
+  (built-in `375,0 761×360`; external `381,-1080 760×360`), confirmed through WindowServer
+- Notch geometry read from the hardware: `185×32pt at x=663`
+- Hit-test math passes 11 boundary cases, including holding hover while the pointer moves
+  down out of the notch
+- Idle cost: ~0.1% CPU, 79MB
+- `scripts/verify-offline.sh` passes
+
+Not yet exercised, because each needs a human or a permission grant: the hover gesture
+itself, dictation, notifications, calendar, and DDC/CI against a monitor that accepts it.
+
+### A bug worth recording
+
+The first build of the full feature set hung at launch. The island logged as created and the
+process looked alive, but nothing rendered and no deferred work ran. `sample` put the main
+thread inside `applicationDidFinishLaunching` → `contentsOfDirectoryAtURL` → `open()`, parked
+indefinitely on `~/Downloads`.
+
+That folder is TCC-protected. macOS wanted to show a consent prompt; a background agent could
+not present one; `open()` never returned. Hence the rule above: no filesystem work on the main
+thread, and no protected folder touched until the user opts in.

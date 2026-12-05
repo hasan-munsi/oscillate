@@ -76,8 +76,17 @@ filesystem call on a background queue, and folder watching is off until asked fo
 
 ## Permissions
 
-Phase 1 needs **none**. Later phases will: dictation needs Speech Recognition, and
-notifications need Accessibility. Each will be requested only when you turn that feature on.
+A fresh install asks for **nothing**. Each prompt is triggered by switching a pane on:
+
+| Pane | Asks for |
+|---|---|
+| Calendar | Calendar access |
+| Downloads / screenshots | Downloads and Desktop folder access |
+| Dictation | Microphone, Speech Recognition, and Accessibility (to type) |
+| Notifications | Full Disk Access — the heaviest ask here, and the only undocumented one |
+
+Everything else — the island, media, shelf, clipboard, timer, battery, display brightness —
+needs no permission at all.
 
 ## Build
 
@@ -94,13 +103,15 @@ Output lands in `build/Oscillate.app`. Ad-hoc signed, so rebuilding changes the 
 
 ```
 Oscillate/
-  Notch/NotchGeometry.swift    where the island sits, per screen
-  Notch/NotchPanel.swift       borderless panel + click passthrough
-  Notch/NotchManager.swift     one island per screen, pointer sampling
-  Notch/NotchController.swift  one screen's panel and its state
-  Views/NotchShape.swift       the outline, with concave shoulders
-  Views/NotchRootView.swift    what's drawn inside
-scripts/build.sh
+  Notch/          geometry, panel, pointer sampling, per-screen controllers
+  Media/          MediaRemote bridge, CoreAudio fallback, now-playing state
+  Features/       clipboard, shelf, battery, focus timer, folder watching
+  Dictation/      push-to-talk hot key, on-device speech, text typing
+  Notifications/  Notification Center store reader
+  Display/        DDC/CI brightness over IOAVService
+  Views/Panes/    one view per pane
+scripts/build.sh            universal build, bundle checks, zip, sha256
+scripts/verify-offline.sh   the no-network check
 ```
 
 ## License

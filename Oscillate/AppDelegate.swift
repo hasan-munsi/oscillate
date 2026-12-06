@@ -33,7 +33,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         // Used only by the focus timer when a session ends.
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
-
     }
 
+    /// Launching the app again while it is already running opens Settings. With no Dock
+    /// icon that is the usual way back into a background agent, and it gives the menu bar
+    /// item a second, more discoverable route.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        SettingsWindowController.shared.show()
+        return true
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        NotchManager.shared.stop()
+        NowPlayingCenter.shared.stop()
+        ClipboardHistory.shared.stop()
+        BatteryMonitor.shared.stop()
+        CalendarFeed.shared.stop()
+        DictationEngine.shared.detach()
+        NotificationFeed.shared.stop()
+        Watchers.downloads.stop()
+        Watchers.screenshots.stop()
+    }
 }
